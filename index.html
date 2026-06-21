@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis Proyectos con IA — Rosemberg 2026</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0e1a;
+  --surface: #131929;
+  --surface2: #1c2340;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --purple: #7c63f5;
+  --purple-d: #5b45d4;
+  --purple-bg: rgba(124,99,245,0.1);
+  --teal: #0fb8a0;
+  --teal-bg: rgba(15,184,160,0.1);
+  --amber: #f5a623;
+  --amber-bg: rgba(245,166,35,0.1);
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.1);
+  --red: #ef4444;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #475569;
+  --r: 12px;
+  --r-sm: 8px;
+}
+
+html, body {
+  height: 100%;
+  height: 100svh;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#progress {
+  height: 3px;
+  background: var(--purple);
+  transition: width 0.35s ease;
+  flex-shrink: 0;
+}
+
+#deck {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* tap zones on slide for prev/next */
+.tap-prev, .tap-next {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20%;
+  z-index: 10;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tap-prev { left: 0; }
+.tap-next { right: 0; }
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 1.5rem 1.8rem 1.2rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  transform: translateX(18px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.slide.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+
+.slide.exit {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+/* Nav bar — in normal flow, NOT fixed */
+#nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  background: rgba(10,14,26,0.98);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 0.75rem;
+}
+
+.dots { display: flex; gap: 5px; align-items: center; }
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+  cursor: pointer;
+  transition: all 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.dot.on { width: 20px; border-radius: 3px; background: var(--purple); }
+
+.btn {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 10px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  min-width: 44px;
+  min-height: 44px;
+}
+.btn:hover, .btn:active { background: var(--purple-d); border-color: var(--purple); }
+.btn:disabled { opacity: 0.2; cursor: default; }
+
+.slide-num { font-size: 12px; color: var(--dim); min-width: 40px; text-align: center; flex-shrink: 0; }
+
+/* Typography */
+.tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--purple); margin-bottom: 8px; }
+h1 { font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.3rem, 4vw, 1.9rem); font-weight: 600; line-height: 1.2; margin-bottom: 0.8rem; }
+h3 { font-size: clamp(0.95rem, 2.5vw, 1.1rem); font-weight: 600; }
+p, li { color: var(--muted); line-height: 1.6; font-size: clamp(12px, 2vw, 14px); }
+strong { color: var(--text); font-weight: 600; }
+
+.grad { background: linear-gradient(135deg, var(--purple), var(--teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.accent { width: 36px; height: 3px; border-radius: 2px; background: var(--purple); margin: 12px 0; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 0.9rem 1.1rem;
+}
+.card-top-purple { border-top: 3px solid var(--purple); }
+.card-top-teal { border-top: 3px solid var(--teal); }
+.card-top-amber { border-top: 3px solid var(--amber); }
+.card-top-green { border-top: 3px solid var(--green); }
+.card-left-purple { border-left: 3px solid var(--purple); border-radius: 0 var(--r) var(--r) 0; }
+.card-left-teal { border-left: 3px solid var(--teal); border-radius: 0 var(--r) var(--r) 0; }
+.card-left-amber { border-left: 3px solid var(--amber); border-radius: 0 var(--r) var(--r) 0; }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 500; }
+.chip-p { background: var(--purple-bg); color: var(--purple); }
+.chip-t { background: var(--teal-bg); color: var(--teal); }
+.chip-a { background: var(--amber-bg); color: var(--amber); }
+.chip-g { background: var(--green-bg); color: var(--green); }
+
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; width: 100%; max-width: 800px; }
+.g4 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%; max-width: 900px; }
+@media (min-width: 640px) { .g4 { grid-template-columns: repeat(4, 1fr); } }
+
+.row { display: flex; align-items: flex-start; gap: 1rem; width: 100%; max-width: 860px; }
+.col { display: flex; flex-direction: column; gap: 8px; }
+
+.callout {
+  background: var(--purple-bg);
+  border: 1px solid rgba(124,99,245,0.2);
+  border-radius: var(--r-sm);
+  padding: 9px 13px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.dtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dtable th { text-align: left; padding: 7px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); border-bottom: 1px solid var(--border2); }
+.dtable td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.dtable tr:last-child td { border-bottom: none; }
+.ok { color: var(--green); }
+.no { color: var(--red); }
+.so { color: var(--amber); }
+
+.ci { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.badge { width: 24px; height: 24px; border-radius: 50%; background: var(--purple-d); color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+.stat { font-size: 2.4rem; font-weight: 700; line-height: 1; }
+.center { text-align: center; display: flex; flex-direction: column; align-items: center; max-width: 600px; }
+.chips-row { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+
+/* hide tap zones on desktop */
+@media (hover: hover) {
+  .tap-prev, .tap-next { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="progress" style="width:12.5%"></div>
+
+<div id="deck">
+  <div class="tap-prev" onclick="prev()"></div>
+  <div class="tap-next" onclick="next()"></div>
+
+<!-- SLIDE 1 -->
+<div class="slide active" id="s1">
+  <div class="center">
+    <div class="tag">Proyectos personales · 2026</div>
+    <h1>Mis proyectos<br><span class="grad">con IA</span></h1>
+    <div class="accent" style="margin:12px auto"></div>
+    <p style="font-size:clamp(0.9rem,2.5vw,1.05rem); max-width:480px">Cómo la inteligencia artificial está transformando mi vida digital: almacenamiento, seguridad, investigación y automatización.</p>
+    <div class="chips-row">
+      <span class="chip chip-p">📓 NotebookLM</span>
+      <span class="chip chip-t">🤖 Claude</span>
+      <span class="chip chip-a">💾 Mini-NAS</span>
+      <span class="chip chip-g">🔒 Ciberseguridad</span>
+    </div>
+    <p style="font-size:12px; color:var(--dim); margin-top:1.5rem">Toca el lado derecho de la pantalla o usa → para avanzar</p>
+  </div>
+</div>
+
+<!-- SLIDE 2 -->
+<div class="slide" id="s2">
+  <div class="tag">Visión general</div>
+  <h2 style="text-align:center">El ecosistema que estoy construyendo</h2>
+  <p style="text-align:center; margin-bottom:1.2rem; max-width:540px">Cuatro herramientas, un objetivo: datos en mis manos, automatización con IA.</p>
+  <div class="g4">
+    <div class="card card-top-purple">
+      <div style="font-size:1.6rem; margin-bottom:6px">📓</div>
+      <h3>NotebookLM</h3>
+      <p style="font-size:12px; margin-top:5px">IA que responde usando SOLO tus documentos.</p>
+      <span class="chip chip-p" style="margin-top:8px; font-size:10px">Investigación</span>
+    </div>
+    <div class="card card-top-teal">
+      <div style="font-size:1.6rem; margin-bottom:6px">🤖</div>
+      <h3>Claude</h3>
+      <p style="font-size:12px; margin-top:5px">Agente IA que escribe código y automatiza tareas.</p>
+      <span class="chip chip-t" style="margin-top:8px; font-size:10px">Agente IA</span>
+    </div>
+    <div class="card card-top-amber">
+      <div style="font-size:1.6rem; margin-bottom:6px">💾</div>
+      <h3>Mini-NAS USB</h3>
+      <p style="font-size:12px; margin-top:5px">Servidor doméstico con 2 SSDs. Reemplaza iCloud.</p>
+      <span class="chip chip-a" style="margin-top:8px; font-size:10px">Servidor</span>
+    </div>
+    <div class="card card-top-green">
+      <div style="font-size:1.6rem; margin-bottom:6px">🔒</div>
+      <h3>Ciberseguridad</h3>
+      <p style="font-size:12px; margin-top:5px">Hardening en 4 frentes: endpoint, red, archivos, IA.</p>
+      <span class="chip chip-g" style="margin-top:8px; font-size:10px">Protección</span>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 3 -->
+<div class="slide" id="s3">
+  <div class="tag" style="color:var(--purple)">Herramienta 1 de 2</div>
+  <h2>NotebookLM — Tu cerebro de investigación</h2>
+  <div class="row" style="flex-wrap:wrap">
+    <div class="col" style="flex:1; min-width:220px">
+      <div class="card card-left-purple">
+        <h3 style="margin-bottom:6px">¿Qué problema resuelve?</h3>
+        <p>ChatGPT sabe "todo", pero nada sobre TUS documentos. NotebookLM responde SOLO con tus fuentes — sin inventar datos.</p>
+      </div>
+      <div class="card card-left-purple">
+        <h3 style="margin-bottom:8px">¿Cómo lo uso yo?</h3>
+        <div class="ci"><span style="color:var(--green)">✓</span><p>~100 fuentes sobre ingeniería agéntica con Claude</p></div>
+        <div class="ci"><span style="color:var(--green)">✓</span><p>Corpus de ciberseguridad doméstica</p></div>
+        <div class="ci"><span style="color:var(--green)">✓</span><p>Audio overviews — "podcast" de mis propios documentos</p></div>
+      </div>
+    </div>
+    <div class="col" style="width:min(180px,100%)">
+      <div class="card" style="text-align:center; padding:1.2rem">
+        <div style="font-size:1.4rem">📄📄📄</div>
+        <p style="font-size:11px; color:var(--dim); margin:4px 0">Tus documentos</p>
+        <p style="font-size:1.3rem; color:var(--muted); margin:4px 0">↓</p>
+        <div style="font-size:1.4rem">📓</div>
+        <p style="font-size:11px; color:var(--purple); font-weight:600; margin:4px 0">NotebookLM</p>
+        <p style="font-size:1.3rem; color:var(--muted); margin:4px 0">↓</p>
+        <div style="font-size:1.4rem">💬</div>
+        <p style="font-size:11px; color:var(--dim); margin-top:4px">Respuestas con citas</p>
+      </div>
+      <div class="callout">Cada respuesta cita exactamente qué documento dijo qué. Sin alucinaciones.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4 -->
+<div class="slide" id="s4">
+  <div class="tag" style="color:var(--teal)">Herramienta 2 de 2</div>
+  <h2>Claude — El agente que hace el trabajo</h2>
+  <div class="row" style="flex-wrap:wrap">
+    <div class="col" style="flex:1; min-width:220px">
+      <div class="card">
+        <table class="dtable">
+          <tr><th style="width:42%">Capacidad</th><th>ChatGPT</th><th>Claude</th></tr>
+          <tr><td style="color:var(--muted)">Conversar</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+          <tr><td style="color:var(--muted)">Leer tus archivos</td><td class="so">Limitado</td><td class="ok">✓</td></tr>
+          <tr><td style="color:var(--muted)">Ejecutar código</td><td class="no">✗</td><td class="ok">✓</td></tr>
+          <tr><td style="color:var(--muted)">Comandos terminal</td><td class="no">✗</td><td class="ok">✓</td></tr>
+          <tr><td style="color:var(--muted)">Contexto</td><td>~32K</td><td style="color:var(--purple); font-weight:600">200K</td></tr>
+        </table>
+      </div>
+      <div class="card card-left-teal">
+        <h3 style="margin-bottom:8px">¿Qué hago con Claude Code?</h3>
+        <div class="ci"><span style="color:var(--teal)">→</span><p>Organizó <strong>128,950 archivos</strong> por categorías</p></div>
+        <div class="ci"><span style="color:var(--teal)">→</span><p>Escribió todos los scripts del Mini-NAS</p></div>
+        <div class="ci"><span style="color:var(--teal)">→</span><p>Generó esta presentación que estás viendo</p></div>
+      </div>
+    </div>
+    <div class="col" style="width:min(170px,100%)">
+      <div class="card" style="text-align:center; border:1px solid rgba(15,184,160,0.25)">
+        <div style="font-size:2rem">🤖</div>
+        <p style="color:var(--teal); font-size:12px; font-weight:600; margin-top:6px">Claude Code</p>
+        <p style="font-size:11px; color:var(--dim)">Terminal agent</p>
+      </div>
+      <div class="callout"><strong>Token</strong> = unidad de texto para la IA. Más tokens = puede leer documentos más largos sin "olvidar" el principio.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5 -->
+<div class="slide" id="s5">
+  <div class="tag" style="color:var(--amber)">Proyecto 1 de 2</div>
+  <h2>Mini-NAS USB — Mi servidor personal</h2>
+  <div class="row" style="flex-wrap:wrap">
+    <div class="col" style="flex:1; min-width:220px">
+      <div class="card card-left-amber">
+        <h3 style="margin-bottom:6px">¿Qué problema resuelve?</h3>
+        <p>iCloud cuesta $9.99/mes y los datos viven en Apple. Quiero mis datos en casa, accesibles desde cualquier dispositivo, sin mensualidades.</p>
+      </div>
+      <div class="card card-left-amber">
+        <h3 style="margin-bottom:8px">La arquitectura</h3>
+        <div class="ci"><span>💾</span><div><p style="color:var(--text); font-weight:500">T7 Standard 1 TB</p><p style="font-size:12px">Master — SMB 24/7 desde todos los dispositivos</p></div></div>
+        <div class="ci"><span>🛡️</span><div><p style="color:var(--text); font-weight:500">T7 Shield 1 TB (cifrado)</p><p style="font-size:12px">Mirror offsite — AES-256 hardware</p></div></div>
+        <div class="ci"><span>🌐</span><div><p style="color:var(--text); font-weight:500">Tailscale (VPN privada)</p><p style="font-size:12px">Acceso seguro desde cualquier lugar del mundo</p></div></div>
+      </div>
+    </div>
+    <div class="col" style="width:min(170px,100%); gap:8px">
+      <div class="card" style="text-align:center">
+        <div class="stat" style="color:var(--amber)">128K</div>
+        <p style="font-size:12px; margin-top:4px">archivos organizados</p>
+      </div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:1.3rem; font-weight:700; color:var(--green)">03:15 AM</div>
+        <p style="font-size:12px; margin-top:4px">Claude clasifica docs mientras duermes</p>
+      </div>
+      <div class="callout" style="border-color:rgba(245,166,35,0.3); background:var(--amber-bg)"><strong>NAS</strong> = disco duro en casa accesible en red, como iCloud pero propio.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 6 -->
+<div class="slide" id="s6">
+  <div class="tag" style="color:var(--green)">Proyecto 2 de 2</div>
+  <h2 style="text-align:center">Ciberseguridad — Hardening del hogar</h2>
+  <p style="text-align:center; margin-bottom:1rem; max-width:580px">Nivel <strong style="color:var(--text)">"Equilibrio"</strong>: seguridad real sin romper la usabilidad. 9 sesiones planificadas.</p>
+  <div class="g2" style="max-width:760px">
+    <div class="card card-top-green">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px"><span style="font-size:1.2rem">💻</span><h3>1. Endpoint</h3></div>
+      <p style="font-size:12px">Windows 11: Defender, BitLocker, Smart App Control.</p>
+      <span class="chip chip-g" style="margin-top:8px; font-size:10px">✓ Completado</span>
+    </div>
+    <div class="card card-top-green">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px"><span style="font-size:1.2rem">📡</span><h3>2. Red</h3></div>
+      <p style="font-size:12px">Router SBE1V1K + DNS NextDNS + VPN Mullvad.</p>
+      <span class="chip chip-a" style="margin-top:8px; font-size:10px">⏳ En proceso</span>
+    </div>
+    <div class="card card-top-green">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px"><span style="font-size:1.2rem">🔐</span><h3>3. Archivos</h3></div>
+      <p style="font-size:12px">T7 Shield AES-256 + Backup 3-2-1 (Backblaze) + Bitwarden.</p>
+      <span class="chip chip-a" style="margin-top:8px; font-size:10px">⏳ En proceso</span>
+    </div>
+    <div class="card card-top-green">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px"><span style="font-size:1.2rem">🤖</span><h3>4. Operación con IA</h3></div>
+      <p style="font-size:12px">Dev Container para PHI y ciudadanía. Hooks de seguridad en Claude.</p>
+      <span class="chip chip-a" style="margin-top:8px; font-size:10px">⏳ En proceso</span>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 7 -->
+<div class="slide" id="s7">
+  <div class="tag">¿Para qué?</div>
+  <h2>El resultado: ¿qué gano con todo esto?</h2>
+  <div class="row" style="align-items:stretch; flex-wrap:wrap">
+    <div class="col" style="flex:1; min-width:220px">
+      <div class="card" style="display:flex; gap:12px; align-items:flex-start"><div style="font-size:1.3rem">🔒</div><div><h3 style="font-size:14px; margin-bottom:3px">Privacidad real</h3><p>Mis datos en casa, no en servidores de Apple o Google.</p></div></div>
+      <div class="card" style="display:flex; gap:12px; align-items:flex-start"><div style="font-size:1.3rem">💰</div><div><h3 style="font-size:14px; margin-bottom:3px">Ahorro mensual</h3><p>Elimino iCloud $9.99/mes. El hardware se paga solo.</p></div></div>
+      <div class="card" style="display:flex; gap:12px; align-items:flex-start"><div style="font-size:1.3rem">⚡</div><div><h3 style="font-size:14px; margin-bottom:3px">Automatización 24/7</h3><p>IA clasifica documentos a las 3 AM mientras duermo.</p></div></div>
+      <div class="card" style="display:flex; gap:12px; align-items:flex-start"><div style="font-size:1.3rem">🎓</div><div><h3 style="font-size:14px; margin-bottom:3px">Segunda memoria</h3><p>Consulto 100+ docs técnicos al instante con NotebookLM.</p></div></div>
+    </div>
+    <div style="width:min(170px,100%)">
+      <div class="card" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; border:1px solid rgba(124,99,245,0.25); min-height:200px">
+        <div><div class="stat">4</div><p style="font-size:12px; margin-top:3px">proyectos activos</p></div>
+        <div><div class="stat" style="color:var(--green)">128K</div><p style="font-size:12px; margin-top:3px">archivos organizados</p></div>
+        <div><div class="stat" style="color:var(--teal)">100+</div><p style="font-size:12px; margin-top:3px">fuentes NotebookLM</p></div>
+        <div><div style="font-size:1.4rem; font-weight:700; color:var(--amber)">$0/mes</div><p style="font-size:12px; margin-top:3px">en la nube</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 8 -->
+<div class="slide" id="s8">
+  <div class="tag">Para empezar</div>
+  <h2 style="text-align:center">¿Y tú puedes hacer esto?</h2>
+  <p style="text-align:center; margin-bottom:1rem; max-width:520px">Sí. No necesitas ser experto — solo ir nivel por nivel. Tienes suficiente base para empezar hoy.</p>
+  <div class="col" style="width:100%; max-width:760px">
+    <div class="card" style="display:flex; gap:12px; align-items:flex-start">
+      <div class="badge">1</div>
+      <div style="flex:1">
+        <h3 style="font-size:14px; margin-bottom:6px">Hoy mismo — gratis</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px">
+          <span class="chip chip-p">Cuenta en claude.ai</span>
+          <span class="chip chip-t">NotebookLM con tus apuntes</span>
+        </div>
+        <p style="font-size:12px">Abre NotebookLM con los PDFs de tus clases. Pregúntale algo que te tomaría 1 hora buscar.</p>
+      </div>
+    </div>
+    <div class="card" style="display:flex; gap:12px; align-items:flex-start">
+      <div class="badge">2</div>
+      <div style="flex:1">
+        <h3 style="font-size:14px; margin-bottom:6px">Esta semana</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px">
+          <span class="chip chip-t">Instalar Claude Code (CLI)</span>
+          <span class="chip chip-p">Primer script Python con Claude</span>
+        </div>
+        <p style="font-size:12px">Pídele a Claude que organice tus Descargas por tipo de archivo.</p>
+      </div>
+    </div>
+    <div class="card" style="display:flex; gap:12px; align-items:flex-start">
+      <div class="badge">3</div>
+      <div style="flex:1">
+        <h3 style="font-size:14px; margin-bottom:6px">Este mes</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px">
+          <span class="chip chip-a">Mini-NAS con un SSD</span>
+          <span class="chip chip-g">Hardening básico del PC</span>
+        </div>
+        <p style="font-size:12px">Un SSD de $60 + Tailscale (gratis) = tu primera nube privada.</p>
+      </div>
+    </div>
+  </div>
+  <div class="callout" style="max-width:760px; margin-top:10px; text-align:center">
+    <strong style="color:var(--purple)">"La IA no reemplaza el aprendizaje — lo acelera."</strong> · Rosemberg 2026
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV en flujo normal, no fixed -->
+<div id="nav">
+  <button class="btn" id="pbtn" onclick="prev()" disabled>← Ant</button>
+  <div class="dots" id="dots"></div>
+  <span class="slide-num" id="snum">1 / 8</span>
+  <button class="btn" id="nbtn" onclick="next()">Sig →</button>
+</div>
+
+<script>
+const N = 8;
+let cur = 1;
+
+function go(n) {
+  const old = document.getElementById('s' + cur);
+  if (old) { old.classList.remove('active'); old.classList.add('exit'); setTimeout(() => old.classList.remove('exit'), 350); }
+  cur = Math.max(1, Math.min(N, n));
+  const slide = document.getElementById('s' + cur);
+  if (slide) { slide.classList.add('active'); slide.scrollTop = 0; }
+  document.getElementById('snum').textContent = cur + ' / ' + N;
+  document.getElementById('pbtn').disabled = cur === 1;
+  document.getElementById('nbtn').disabled = cur === N;
+  document.getElementById('progress').style.width = (cur / N * 100) + '%';
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i + 1 === cur));
+}
+
+function next() { go(cur + 1); }
+function prev() { go(cur - 1); }
+
+const dotsEl = document.getElementById('dots');
+for (let i = 1; i <= N; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 1 ? ' on' : '');
+  const idx = i;
+  d.onclick = () => go(idx);
+  dotsEl.appendChild(d);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prev();
+});
+
+let tx = 0, ty = 0;
+document.getElementById('deck').addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+}, { passive: true });
+document.getElementById('deck').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+    dx < 0 ? next() : prev();
+  }
+}, { passive: true });
+</script>
+</body>
+</html>
